@@ -1,0 +1,50 @@
+# ---- Unreal Engine build / cache output ----
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+Build/
+Plugins/*/Binaries/
+Plugins/*/Intermediate/
+
+# ---- IDE / solution files ----
+.vs/
+.vscode/
+.idea/
+*.sln
+*.suo
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.opendb
+*.vcxproj*
+*.xcodeproj
+*.xcworkspace
+
+# ---- Compiled / temporary files ----
+*.pdb
+*.obj
+*.dll
+*.exe
+*.lib
+*.exp
+*.ilk
+*.log
+*.tmp
+__pycache__/
+*.pyc
+
+# ---- Stray screenshots written next to the project ----
+/WindowsEditor/
+
+# ---- Asset-pack content the game does not use (kept on disk, not uploaded) ----
+# Original showcase maps of the subway pack (Metro_BuiltData alone is 1.45 GB). The game uses Content/Maps/Subway.
+/Content/ModularSubwayTunnels/Scenes/
+# Sample mannequins/level of the zombie pack. The game uses Content/ZombieFemale/Asset.
+/Content/ZombieFemale/Demo/
+/Content/ZombieFemale/Asset/Level/
+
+# ---- OS clutter ----
+Thumbs.db
+Desktop.ini
+.DS_Store
