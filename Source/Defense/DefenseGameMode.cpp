@@ -10,6 +10,7 @@
 #include "Camera/CameraActor.h"
 #include "Misc/CommandLine.h"
 #include "TimerManager.h"
+#include "GameFramework/DamageType.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
@@ -168,7 +169,7 @@ void ADefenseGameMode::PptShot(const FString& Name)
 	if (PC && PptShotCount >= MaxPptShots)
 	{
 		UE_LOG(LogTemp, Display, TEXT("DefensePptShot cap reached, quitting"));
-		PptPhase = 6;
+		PptPhase = 99;
 		PC->ConsoleCommand(TEXT("quit"));
 		return;
 	}
@@ -185,11 +186,32 @@ void ADefenseGameMode::RunPptShot()
 	constexpr float Dt = 0.25f;
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 	ADefenseCharacter* C = PC ? Cast<ADefenseCharacter>(PC->GetPawn()) : nullptr;
+
+	// 사망 화면 (폰이 없어도 진행)
+	if (PC && PptPhase == 6 && PptSub >= 1)
+	{
+		PptTimer += Dt;
+		if (PptSub == 1 && PptTimer >= 2.f)
+		{
+			PptShot(TEXT("death"));
+			PptSub = 2;
+		}
+		else if (PptSub == 2 && PptTimer >= 4.f)
+		{
+			UE_LOG(LogTemp, Display, TEXT("DefensePptShot done"));
+			PptPhase = 99;
+			PC->ConsoleCommand(TEXT("quit"));
+		}
+		return;
+	}
 	if (!C)
 	{
 		return;
 	}
-	C->SetCanBeDamaged(false);
+	if (PptPhase < 6)
+	{
+		C->SetCanBeDamaged(false);
+	}
 	PptTimer += Dt;
 
 	auto SetHUDVisible = [PC](bool bVisible)
@@ -236,7 +258,7 @@ void ADefenseGameMode::RunPptShot()
 		IntermissionRemaining = FMath::Max(IntermissionRemaining, 5.f);
 		if (PptTimer >= 6.f)
 		{
-			for (TActorIterator<ACameraActor> It(GetWorld()); It && PptCameras.Num() < 3; ++It)
+			for (TActorIterator<ACameraActor> It(GetWorld()); It && PptCameras.Num() < 2; ++It)
 			{
 				PptCameras.Add(*It);
 			}
@@ -322,12 +344,7 @@ void ADefenseGameMode::RunPptShot()
 			}
 			else if (PptSub == 1)
 			{
-				PptShot(TEXT("zombie_far"));
-				PptSub = 2;
-			}
-			else if (PptSub == 2 && D < 650.f)
-			{
-				PptShot(TEXT("zombie_near"));
+				PptShot(TEXT("zombie_spawn"));
 				PptSub = 3;
 			}
 			else if (PptSub == 3)
@@ -423,7 +440,7 @@ void ADefenseGameMode::RunPptShot()
 		break;
 	}
 
-	case 5: // 클리어 후 종료
+	case 5: // 클리어 화면
 		if (PptSub < 9 && PptTimer >= 1.25f)
 		{
 			PptShot(TEXT("clear"));
@@ -431,11 +448,33 @@ void ADefenseGameMode::RunPptShot()
 		}
 		else if (PptSub == 11 && PptTimer >= 3.f)
 		{
-			UE_LOG(LogTemp, Display, TEXT("DefensePptShot done"));
-			PC->ConsoleCommand(TEXT("quit"));
 			PptPhase = 6;
+			PptSub = 0;
+			PptTimer = 0.f;
 		}
 		break;
+
+	case 6: // 다음 웨이브 좀비에게 당하는 장면
+	{
+		ADefenseEnemy* T = FindTarget(5000.f, false);
+		if (T && WaveState == EDefenseWaveState::InWave)
+		{
+			Face(T, 50.f);
+			if (FVector::Dist(T->GetActorLocation(), Eye) < 220.f)
+			{
+				C->SetCanBeDamaged(true);
+				UGameplayStatics::ApplyDamage(C, 10000.f, nullptr, T, UDamageType::StaticClass());
+				PptSub = 1;
+				PptTimer = 0.f;
+			}
+		}
+		if (PptSub == 0 && PptTimer > 90.f)
+		{
+			PptPhase = 99;
+			PC->ConsoleCommand(TEXT("quit"));
+		}
+		break;
+	}
 
 	default:
 		break;

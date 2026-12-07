@@ -48,3 +48,6 @@ __pycache__/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# ---- Submission archives ----
+*.zip
