@@ -1,4 +1,4 @@
-﻿#include "DefenseEnemy.h"
+#include "DefenseEnemy.h"
 
 #include "AIController.h"
 #include "Components/CapsuleComponent.h"
@@ -47,7 +47,7 @@ ADefenseEnemy::ADefenseEnemy()
 		PlaceholderHead->SetRelativeScale3D(FVector(0.42f));
 	}
 
-	// Line traces on Visibility must stop at the enemy.
+	// Visibility 트레이스에 맞도록
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	GetMesh()->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
 	GetMesh()->SetRelativeLocation(FVector(0.f, 0.f, -92.f));
@@ -92,7 +92,7 @@ void ADefenseEnemy::BeginPlay()
 	{
 		GetMesh()->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 
-		// Measure how fast the walk cycle moves, so feet don't slide.
+		// 걷기 속도 측정 (발 미끄러짐 방지)
 		if (WalkAnimSpeed <= 0.f && WalkAnim)
 		{
 			const double Length = WalkAnim->GetPlayLength();
@@ -104,7 +104,7 @@ void ADefenseEnemy::BeginPlay()
 		PlayLoop(IdleAnim ? IdleAnim.Get() : WalkAnim.Get(), 1.f);
 		if (CurrentAnim)
 		{
-			// Desync crowds.
+			// 좀비마다 애니메이션 시작 시점을 다르게
 			GetMesh()->SetPosition(FMath::FRandRange(0.f, CurrentAnim->GetPlayLength()), false);
 		}
 	}
@@ -137,7 +137,7 @@ void ADefenseEnemy::UpdateAnimation()
 	}
 	if (GetWorld()->GetTimeSeconds() < AttackEndTime)
 	{
-		return; // Attack animation is playing.
+		return; // 공격 중
 	}
 	const float Speed = GetVelocity().Size2D();
 	if (Speed > 20.f && WalkAnim)
@@ -183,7 +183,7 @@ void ADefenseEnemy::Tick(float DeltaSeconds)
 	const float Dist = ToPlayer.Size2D();
 	const FRotator Face(0.f, ToPlayer.Rotation().Yaw, 0.f);
 
-	// Mid-swing: stand still, keep facing the target, land the hit on time.
+	// 공격 중: 멈춰서 플레이어를 바라보고 타이밍에 맞춰 타격
 	if (Now < AttackEndTime)
 	{
 		SetActorRotation(FMath::RInterpTo(GetActorRotation(), Face, DeltaSeconds, 6.f));
@@ -197,7 +197,7 @@ void ADefenseEnemy::Tick(float DeltaSeconds)
 
 	if (Dist <= AttackRange)
 	{
-		// Face the player and swing.
+		// 플레이어를 보고 공격
 		SetActorRotation(FMath::RInterpTo(GetActorRotation(), Face, DeltaSeconds, 10.f));
 		TryAttack(Player);
 		UpdateAnimation();
@@ -206,7 +206,7 @@ void ADefenseEnemy::Tick(float DeltaSeconds)
 
 	AAIController* AI = Cast<AAIController>(GetController());
 
-	// Stuck check: if we haven't closed in for a while, push straight at the player briefly.
+	// 막힘 체크: 한동안 가까워지지 않으면 잠깐 직진
 	if (Now >= ProgressCheckTime)
 	{
 		if (ProgressDist - Dist < 60.f && ProgressCheckTime > 0.f)
@@ -229,7 +229,7 @@ void ADefenseEnemy::Tick(float DeltaSeconds)
 		const EPathFollowingRequestResult::Type Result = AI->MoveToActor(Player, AttackRange * 0.6f, true, true, true);
 		if (Result == EPathFollowingRequestResult::Failed)
 		{
-			bUseDirectChase = true; // No nav mesh: fall back to walking straight at the player.
+			bUseDirectChase = true; // 내비메시가 없으면 직진
 			UE_LOG(LogTemp, Log, TEXT("Defense: %s has no path, chasing directly"), *GetName());
 		}
 	}
@@ -248,7 +248,7 @@ void ADefenseEnemy::LandAttack()
 	{
 		return;
 	}
-	// The player can dodge by backing off during the wind-up.
+	// 공격 준비 중에 물러나면 회피 가능
 	if (FVector::Dist2D(Player->GetActorLocation(), GetActorLocation()) <= AttackRange * 1.4f)
 	{
 		UGameplayStatics::ApplyDamage(Player, AttackDamage, GetController(), this, UDamageType::StaticClass());
@@ -270,7 +270,7 @@ void ADefenseEnemy::TryAttack(APawn* Target)
 		UGameplayStatics::PlaySoundAtLocation(this, AttackSound, GetActorLocation());
 	}
 
-	// Timed swing using the attack sequence: wind-up, hit, recover.
+	// 공격 애니메이션: 준비 → 타격 → 회복
 	if (UsesDirectAnimation() && AttackAnim)
 	{
 		if (AAIController* AI = Cast<AAIController>(GetController()))
@@ -305,7 +305,7 @@ bool ADefenseEnemy::IsHeadshot(const FDamageEvent& DamageEvent) const
 	}
 	const FPointDamageEvent& Point = static_cast<const FPointDamageEvent&>(DamageEvent);
 
-	// Real skeleton: trust the bone name.
+	// 스켈레톤이 있으면 뼈 이름으로 판정
 	if (Point.HitInfo.BoneName != NAME_None)
 	{
 		const FString Bone = Point.HitInfo.BoneName.ToString().ToLower();
@@ -359,7 +359,7 @@ float ADefenseEnemy::TakeDamage(float DamageAmount, const FDamageEvent& DamageEv
 	}
 	else
 	{
-		// Getting shot makes it re-path toward you right away.
+		// 맞으면 바로 경로 재탐색
 		NextRepathTime = 0.f;
 	}
 	return Applied;
@@ -404,7 +404,7 @@ void ADefenseEnemy::Die(AController* Killer, bool bHeadshot)
 	}
 	else
 	{
-		// Placeholder: tip over and grey out.
+		// 임시 모델: 쓰러지고 회색으로
 		SetActorRotation(GetActorRotation() + FRotator(0.f, 0.f, 80.f));
 		SetActorLocation(GetActorLocation() - FVector(0.f, 0.f, 50.f));
 		if (BodyMID)

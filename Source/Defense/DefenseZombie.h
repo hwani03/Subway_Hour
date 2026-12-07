@@ -4,11 +4,7 @@
 #include "DefenseEnemy.h"
 #include "DefenseZombie.generated.h"
 
-/**
- * Zombie (ZombieFemale pack): skeletal mesh + idle / walk / attack sequences,
- * played without an Animation Blueprint. Slower than the placeholder enemy,
- * hits harder, ragdolls on death.
- */
+/** 좀비 (ZombieFemale 에셋, 래그돌 사망) */
 UCLASS()
 class DEFENSE_API ADefenseZombie : public ADefenseEnemy
 {

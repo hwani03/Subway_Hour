@@ -1,4 +1,4 @@
-﻿#include "DefensePlayerController.h"
+#include "DefensePlayerController.h"
 
 #include "DefenseCharacter.h"
 #include "DefenseGameMode.h"
@@ -36,7 +36,7 @@ void ADefensePlayerController::BuildDefaultInput()
 	if (!RestartAction) RestartAction = MakeAction(this, TEXT("IA_Restart"), EInputActionValueType::Boolean);
 	if (!QuitAction)    QuitAction    = MakeAction(this, TEXT("IA_Quit"), EInputActionValueType::Boolean);
 
-	// Let pause/restart/quit keep working while the game is paused.
+	// 일시정지 중에도 동작
 	PauseAction->bTriggerWhenPaused = true;
 	RestartAction->bTriggerWhenPaused = true;
 	QuitAction->bTriggerWhenPaused = true;
@@ -47,7 +47,7 @@ void ADefensePlayerController::BuildDefaultInput()
 	}
 	MappingContext = NewObject<UInputMappingContext>(this, TEXT("IMC_Defense"));
 
-	// WASD -> 2D axis (X = right, Y = forward).
+	// WASD → 2D 축 (X 오른쪽, Y 앞)
 	{
 		FEnhancedActionKeyMapping& W = MappingContext->MapKey(MoveAction, EKeys::W);
 		UInputModifierSwizzleAxis* Swizzle = NewObject<UInputModifierSwizzleAxis>(this);
@@ -67,7 +67,7 @@ void ADefensePlayerController::BuildDefaultInput()
 		A.Modifiers.Add(NewObject<UInputModifierNegate>(this));
 	}
 
-	// Mouse look; Y negated so moving the mouse up looks up.
+	// 마우스 Y 반전
 	{
 		FEnhancedActionKeyMapping& Mouse = MappingContext->MapKey(LookAction, EKeys::Mouse2D);
 		UInputModifierNegate* NegateY = NewObject<UInputModifierNegate>(this);

@@ -4,7 +4,7 @@
 #include "GameFramework/SaveGame.h"
 #include "DefenseSaveGame.generated.h"
 
-/** Local best record. Stored under Saved/SaveGames on this PC only. */
+/** 최고 기록 저장 */
 UCLASS()
 class DEFENSE_API UDefenseSaveGame : public USaveGame
 {

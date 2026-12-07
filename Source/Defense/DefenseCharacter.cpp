@@ -1,4 +1,4 @@
-﻿#include "DefenseCharacter.h"
+#include "DefenseCharacter.h"
 
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -44,7 +44,7 @@ ADefenseCharacter::ADefenseCharacter()
 	WeaponMesh->CastShadow = false;
 	WeaponMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-	// Placeholder rifle: a long thin box. Replace the mesh in BP_Player.
+	// 임시 총 (에셋이 없을 때만 사용)
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	if (CubeMesh.Succeeded())
 	{
@@ -66,7 +66,7 @@ ADefenseCharacter::ADefenseCharacter()
 	WeaponSkeletal->CastShadow = false;
 	WeaponSkeletal->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-	// Default first-person assets (copied from the class project). Missing = placeholder box.
+	// 1인칭 팔/총 기본 에셋
 	static ConstructorHelpers::FObjectFinder<USkeletalMesh> MannyMesh(TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
 	static ConstructorHelpers::FObjectFinder<USkeletalMesh> RifleMesh(TEXT("/Game/Weapons/Rifle/Meshes/SKM_Rifle.SKM_Rifle"));
 	static ConstructorHelpers::FObjectFinder<UAnimSequence> IdleAnim(TEXT("/Game/Characters/Mannequins/Anims/Rifle/MF_Rifle_Idle_ADS.MF_Rifle_Idle_ADS"));
@@ -74,18 +74,16 @@ ADefenseCharacter::ADefenseCharacter()
 	if (MannyMesh.Succeeded() && RifleMesh.Succeeded())
 	{
 		ArmsMesh->SetSkeletalMesh(MannyMesh.Object);
-		ArmsMesh->SetRelativeRotation(FRotator(0.f, -90.f, 0.f)); // mannequin faces +Y
+		ArmsMesh->SetRelativeRotation(FRotator(0.f, -90.f, 0.f)); // 마네킹 정면이 +Y
 		ArmsMesh->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 		WeaponSkeletal->SetSkeletalMesh(RifleMesh.Object);
 		WeaponMesh->SetStaticMesh(nullptr);
 		WeaponMesh->SetVisibility(false);
 	}
 	if (IdleAnim.Succeeded())    ArmsIdleAnim = IdleAnim.Object;
-	// MF_Rifle_Walk / MM_Rifle_Fire / Reload / Equip are third-person anims: they twist the torso
-	// and swing the rifle out of a first-person view, so fire/reload/equip are done in code
-	// (kick, dip, raise). Assign first-person anims to these slots in a Blueprint to use them.
+	// 3인칭용 사격/재장전 애니메이션은 총이 화면 밖으로 나가서 사용하지 않고 코드로 처리
 
-	// The body mesh (third-person) is not needed for first person.
+	// 1인칭이라 몸 메시는 숨김
 	GetMesh()->SetOwnerNoSee(true);
 
 	UCharacterMovementComponent* Move = GetCharacterMovement();
@@ -109,7 +107,7 @@ void ADefenseCharacter::BeginPlay()
 	Camera->SetFieldOfView(HipFOV);
 	WeaponMesh->SetRelativeLocation(WeaponHipOffset);
 
-	// If a real weapon mesh was assigned in a Blueprint, drop the placeholder scale.
+	// 실제 무기 메시가 있으면 임시 스케일 제거
 	if (WeaponMesh->GetStaticMesh() && !WeaponMesh->GetStaticMesh()->GetPathName().StartsWith(TEXT("/Engine/BasicShapes/")))
 	{
 		WeaponMesh->SetRelativeScale3D(FVector::OneVector);
@@ -123,7 +121,7 @@ void ADefenseCharacter::BeginPlay()
 			ArmsMesh->HideBoneByName(Bone, PBO_None);
 		}
 
-		// UE 5.5+ first-person rendering: own FOV and scale so arms/gun don't clip into walls.
+		// 1인칭 렌더링 (벽 뚫림 방지)
 		ArmsMesh->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
 		WeaponSkeletal->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
 		Camera->SetEnableFirstPersonFieldOfView(true);
@@ -136,7 +134,7 @@ void ADefenseCharacter::BeginPlay()
 			MuzzleLight->AttachToComponent(WeaponSkeletal, FAttachmentTransformRules::SnapToTargetNotIncludingScale, MuzzleSocketName);
 		}
 
-		// Idle first: the calibration in the first frames measures this pose.
+		// 보정은 대기 자세 기준
 		PlayArmsAnim(ArmsIdleAnim, true, 1.f);
 	}
 	UpdateMovementSpeed();
@@ -168,7 +166,7 @@ void ADefenseCharacter::PlayArmsAnim(UAnimSequence* Anim, bool bLoop, float Rate
 
 void ADefenseCharacter::CalibrateArms()
 {
-	// Put the eyes (just in front of the head bone) on the camera.
+	// 눈 위치를 카메라에 맞춤
 	const FVector HeadMesh = ArmsMesh->GetSocketTransform(TEXT("head"), RTS_Component).GetLocation();
 	const FVector EyeMesh = HeadMesh + EyeOffsetFromHead;
 	const FVector EyeCam = ArmsMesh->GetRelativeRotation().RotateVector(EyeMesh * ArmsMesh->GetRelativeScale3D());
@@ -176,12 +174,11 @@ void ADefenseCharacter::CalibrateArms()
 
 	ArmsMesh->SetRelativeLocation(Base);
 
-	// Seat the rifle: grip in the right hand, barrel pointing at the left hand.
+	// 총 배치: 그립은 오른손, 총열은 시선 방향
 	if (bAutoAlignWeapon && WeaponSkeletal->DoesSocketExist(WeaponGripSocket) && WeaponSkeletal->DoesSocketExist(MuzzleSocketName)
 		&& ArmsMesh->DoesSocketExist(WeaponHandSocket) && ArmsMesh->DoesSocketExist(LeftHandSocket))
 	{
 		const FVector HandR = ArmsMesh->GetSocketLocation(WeaponHandSocket);
-		// Barrel parallel to the view; the muzzle socket's own X axis is the barrel direction.
 		const FVector WorldFwd = Camera->GetForwardVector();
 		const FQuat WorldRot = FRotationMatrix::MakeFromXZ(WorldFwd, Camera->GetUpVector()).ToQuat();
 
@@ -191,23 +188,23 @@ void ADefenseCharacter::CalibrateArms()
 
 		const FQuat CompRot = WorldRot * LocalRot.Inverse();
 		const FVector CompLoc = HandR - CompRot.RotateVector(GripLocal * WeaponSkeletal->GetComponentScale());
-		WeaponSkeletal->SetWorldLocationAndRotation(CompLoc, CompRot); // stays relative to the hand afterwards
+		WeaponSkeletal->SetWorldLocationAndRotation(CompLoc, CompRot);
 		UE_LOG(LogTemp, Log, TEXT("Defense: rifle seated, barrel dir (cam)=%s"),
 			*Camera->GetComponentTransform().InverseTransformVectorNoScale(WorldFwd).ToCompactString());
 	}
 
-	// With the arms there, see where the muzzle lands; aiming centres it under the view line.
+	// 현재 총구 위치 측정
 	FVector MuzzleCam = FVector::ZeroVector;
 	if (WeaponSkeletal->DoesSocketExist(MuzzleSocketName))
 	{
 		MuzzleCam = Camera->GetComponentTransform().InverseTransformPosition(WeaponSkeletal->GetSocketLocation(MuzzleSocketName));
 	}
 
-	// Move the whole arms so the muzzle lands where we want it on screen.
+	// 총구가 원하는 화면 위치에 오도록 팔 전체 이동
 	ArmsHipLocation = Base + (HipMuzzleTarget - MuzzleCam);
 	ArmsAimLocation = Base + (AimMuzzleTarget - MuzzleCam);
 
-	// Remember where the pose puts the right hand, so other anims can be pinned to it.
+	// 대기 자세의 오른손 위치 저장 (손 고정용)
 	HandRestCam = Camera->GetComponentTransform().InverseTransformPosition(ArmsMesh->GetSocketLocation(WeaponHandSocket)) - ArmsMesh->GetRelativeLocation();
 	bArmsCalibrated = true;
 	UE_LOG(LogTemp, Log, TEXT("Defense: arms calibrated head=%s muzzle(cam)=%s hip=%s aim=%s"),
@@ -235,13 +232,12 @@ void ADefenseCharacter::UpdateArms(float DeltaSeconds)
 	ArmsKick = FMath::VInterpTo(ArmsKick, FVector::ZeroVector, DeltaSeconds, 14.f);
 	const float Smooth = FMath::SmoothStep(0.f, 1.f, AimAlpha);
 
-	// Hand pinning: these are third-person anims that drop the gun to the waist.
-	// Offset the arms so the right hand stays where the idle pose had it.
+	// 애니메이션 재생 중 오른손 위치 고정
 	const FVector HandNow = Camera->GetComponentTransform().InverseTransformPosition(ArmsMesh->GetSocketLocation(WeaponHandSocket)) - ArmsMesh->GetRelativeLocation();
 	const float PinWeight = GetWorld()->GetTimeSeconds() < ArmsOneShotUntil ? HandPinOneShot : HandPinLoop;
 	HandPinOffset = FMath::VInterpTo(HandPinOffset, (HandRestCam - HandNow) * PinWeight, DeltaSeconds, 25.f);
 
-	// Procedural reload dip / equip raise (used when no anim is assigned for them).
+	// 재장전/꺼내기 모션 (애니메이션 없을 때)
 	const float Now = GetWorld()->GetTimeSeconds();
 	FVector Procedural = FVector::ZeroVector;
 	if (bReloading && !ArmsReloadAnim)
@@ -257,7 +253,7 @@ void ADefenseCharacter::UpdateArms(float DeltaSeconds)
 	}
 	if (!ArmsWalkAnim)
 	{
-		// Walking bob: figure-eight sway, stronger when sprinting, small while aiming.
+		// 걷기 흔들림
 		const float SpeedFrac = GetCharacterMovement()->IsMovingOnGround() ? FMath::Clamp(GetVelocity().Size2D() / FMath::Max(WalkSpeed, 1.f), 0.f, 1.6f) : 0.f;
 		BobWeight = FMath::FInterpTo(BobWeight, SpeedFrac, DeltaSeconds, 8.f);
 		BobPhase += DeltaSeconds * (6.f + 3.f * BobWeight);
@@ -269,7 +265,7 @@ void ADefenseCharacter::UpdateArms(float DeltaSeconds)
 
 	if (bDead || GetWorld()->GetTimeSeconds() < ArmsOneShotUntil)
 	{
-		return; // fire / reload / equip still playing
+		return; // 단발 애니메이션 재생 중
 	}
 	const float Speed = GetVelocity().Size2D();
 	if (Speed > 50.f && GetCharacterMovement()->IsMovingOnGround() && ArmsWalkAnim && AimAlpha < 0.5f)
@@ -286,7 +282,7 @@ void ADefenseCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
-	// Aim-down-sights blend (same 0.5s / FOV 90 -> 65 feel as the original prototype).
+	// 정조준 전환
 	const bool bAimingNow = bWantsAim && !bReloading && !bDead;
 	const float AimSpeed = AimBlendTime > KINDA_SMALL_NUMBER ? DeltaSeconds / AimBlendTime : 1.f;
 	AimAlpha = FMath::Clamp(AimAlpha + (bAimingNow ? AimSpeed : -AimSpeed), 0.f, 1.f);
@@ -307,7 +303,7 @@ void ADefenseCharacter::Tick(float DeltaSeconds)
 		WeaponMesh->SetRelativeLocation(FMath::VInterpTo(WeaponMesh->GetRelativeLocation(), WeaponOffset, DeltaSeconds, 18.f));
 	}
 
-	// Automatic fire.
+	// 연사
 	if (bWantsFire && !bDead)
 	{
 		const float Now = GetWorld()->GetTimeSeconds();
@@ -329,7 +325,7 @@ void ADefenseCharacter::Tick(float DeltaSeconds)
 	HitMarkerTime = FMath::Max(0.f, HitMarkerTime - DeltaSeconds);
 	DamageFlash = FMath::Max(0.f, DamageFlash - DeltaSeconds * 1.5f);
 
-	// Footsteps.
+	// 발소리
 	const UCharacterMovementComponent* Move = GetCharacterMovement();
 	if (FootstepSound && Move->IsMovingOnGround())
 	{
@@ -353,7 +349,7 @@ void ADefenseCharacter::Move(const FVector2D& Axis)
 	AddMovementInput(FRotationMatrix(YawRot).GetUnitAxis(EAxis::X), Axis.Y);
 	AddMovementInput(FRotationMatrix(YawRot).GetUnitAxis(EAxis::Y), Axis.X);
 
-	// Sprint only while moving forward.
+	// 앞으로 갈 때만 달리기
 	if (bWantsSprint && Axis.Y <= 0.f)
 	{
 		bWantsSprint = false;
@@ -526,7 +522,7 @@ void ADefenseCharacter::FireShot()
 		}
 	}
 
-	// Feedback.
+	// 피드백
 	USceneComponent* Muzzle = GetMuzzleComponent();
 	if (FireSound)
 	{
@@ -546,7 +542,7 @@ void ADefenseCharacter::FireShot()
 	MuzzleLightTime = 0.04f;
 	MuzzleLight->SetIntensity(6000.f);
 
-	// Weapon kick and camera recoil.
+	// 반동
 	if (HasArms())
 	{
 		ArmsKick += FVector(-2.5f, 0.f, 0.4f) * FMath::Lerp(1.f, 0.5f, AimAlpha);
@@ -585,7 +581,7 @@ void ADefenseCharacter::Reload()
 	}
 	if (HasArms() && ArmsReloadAnim)
 	{
-		// Stretch the reload animation to the reload time.
+		// 재장전 시간에 맞춰 애니메이션 속도 조절
 		const float Rate = ArmsReloadAnim->GetPlayLength() / FMath::Max(ReloadTime, 0.1f);
 		PlayArmsAnim(ArmsReloadAnim, false, Rate, true);
 		ArmsOneShotUntil = GetWorld()->GetTimeSeconds() + ReloadTime;

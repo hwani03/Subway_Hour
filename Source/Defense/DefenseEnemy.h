@@ -10,12 +10,7 @@ class USoundBase;
 class UAnimMontage;
 class UAnimSequence;
 
-/**
- * Melee enemy that chases the player.
- * Uses the nav mesh when there is one and walks straight at the player otherwise.
- * Make a Blueprint child (BP_Enemy) to give it a skeletal mesh, animations and sounds;
- * the placeholder shapes hide themselves once a skeletal mesh is set.
- */
+/** 플레이어를 쫓아가는 근접 적 (내비메시가 없으면 직진) */
 UCLASS()
 class DEFENSE_API ADefenseEnemy : public ACharacter
 {
@@ -27,7 +22,7 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	virtual float TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
 
-	/** Applies wave difficulty. Called by the game mode right after spawning. */
+	/** 웨이브 난이도 적용 (스폰 직후 호출) */
 	void ApplyWaveScaling(int32 Wave);
 
 	bool IsDead() const { return bDead; }
@@ -72,7 +67,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Enemy")
 	float AttackInterval = 1.0f;
 
-	/** Hits above this fraction of the capsule height (from the bottom) count as headshots. */
+	/** 캡슐 높이 중 이 비율보다 위를 맞으면 헤드샷 */
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Enemy")
 	float HeadHeightFraction = 0.8f;
 
@@ -82,9 +77,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Enemy")
 	int32 ScoreValue = 100;
 
-	// ---- Animation without an Animation Blueprint ----
-	// If the mesh has no AnimBP, these sequences are played directly:
-	// idle when standing, walk (rate matched to speed) when moving, attack when swinging.
+	// AnimBP 없이 시퀀스 직접 재생 (대기 / 걷기 / 공격)
 
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Animation")
 	TObjectPtr<UAnimSequence> IdleAnim;
@@ -95,14 +88,14 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Animation")
 	TObjectPtr<UAnimSequence> AttackAnim;
 
-	/** Ground speed (cm/s) at which WalkAnim plays at rate 1. 0 = measure from the anim's root motion. */
+	/** WalkAnim 재생 속도 1일 때의 이동 속도 (0이면 루트 모션으로 측정) */
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Animation")
 	float WalkAnimSpeed = 0.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Animation")
 	float AttackAnimPlayRate = 1.5f;
 
-	/** Point in the attack animation (0..1) where the hit lands. */
+	/** 공격 애니메이션 중 타격 시점 (0~1) */
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Animation")
 	float AttackHitFraction = 0.45f;
 
@@ -115,7 +108,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Assets")
 	TObjectPtr<UAnimMontage> AttackMontage;
 
-	/** If set, played instead of the ragdoll on death. */
+	/** 설정하면 래그돌 대신 재생 */
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Assets")
 	TObjectPtr<UAnimMontage> DeathMontage;
 

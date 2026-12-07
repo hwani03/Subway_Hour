@@ -1,4 +1,4 @@
-﻿#include "DefenseGameMode.h"
+#include "DefenseGameMode.h"
 
 #include "DefenseCharacter.h"
 #include "DefenseEnemy.h"
@@ -28,8 +28,7 @@ ADefenseGameMode::ADefenseGameMode()
 
 void ADefenseGameMode::RunMapProbe()
 {
-	// Development aid (-DefenseProbe): reports floor heights under every camera
-	// in the level and where the player ended up, to help lay out new maps.
+	// 디버그용 (-DefenseProbe): 바닥 높이, 스폰 포인트 도달 여부 로그
 	for (TActorIterator<ACameraActor> It(GetWorld()); It; ++It)
 	{
 		const FVector Loc = It->GetActorLocation();
@@ -73,8 +72,7 @@ void ADefenseGameMode::BeginPlay()
 		GetWorldTimerManager().SetTimer(Probe, this, &ADefenseGameMode::RunMapProbe, 20.f, false);
 	}
 
-	// Development aid (-DefenseViewShot): screenshots of the first-person view at hip,
-	// aiming, firing and reloading.
+	// 디버그용 (-DefenseViewShot): 1인칭 화면 스크린샷
 	if (FParse::Param(FCommandLine::Get(), TEXT("DefenseViewShot")))
 	{
 		FTimerHandle View;
@@ -109,8 +107,7 @@ void ADefenseGameMode::BeginPlay()
 		}), 0.5f, true);
 	}
 
-	// Development aid (-DefenseShot): invulnerable player turns to face the nearest
-	// zombie once it is close and takes screenshots (Saved/Screenshots).
+	// 디버그용 (-DefenseShot): 좀비를 바라보며 스크린샷
 	if (FParse::Param(FCommandLine::Get(), TEXT("DefenseShot")))
 	{
 		FTimerHandle Shot;
@@ -150,7 +147,7 @@ void ADefenseGameMode::BeginPlay()
 		}), 0.7f, true);
 	}
 
-	// Presentation aid (-DefensePptShot): scripted screenshots for slides.
+	// 발표용 스크린샷 (-DefensePptShot)
 	if (FParse::Param(FCommandLine::Get(), TEXT("DefensePptShot")))
 	{
 		FTimerHandle Ppt;
@@ -165,7 +162,7 @@ void ADefenseGameMode::BeginPlay()
 
 void ADefenseGameMode::PptShot(const FString& Name)
 {
-	// Hard cap: a slide deck needs about ten pictures, never more.
+	// 최대 10장
 	constexpr int32 MaxPptShots = 10;
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 	if (PC && PptShotCount >= MaxPptShots)
@@ -235,7 +232,7 @@ void ADefenseGameMode::RunPptShot()
 
 	switch (PptPhase)
 	{
-	case 0: // Warm up (shaders, streaming, exposure) while the first intermission is held open.
+	case 0: // 로딩 대기
 		IntermissionRemaining = FMath::Max(IntermissionRemaining, 5.f);
 		if (PptTimer >= 6.f)
 		{
@@ -251,7 +248,7 @@ void ADefenseGameMode::RunPptShot()
 		}
 		break;
 
-	case 1: // Backgrounds: level cameras (or the player's view turned around) with the HUD hidden.
+	case 1: // 배경 (HUD 숨김)
 	{
 		IntermissionRemaining = FMath::Max(IntermissionRemaining, 5.f);
 		const int32 Count = PptCameras.Num() > 0 ? PptCameras.Num() : 3;
@@ -289,7 +286,7 @@ void ADefenseGameMode::RunPptShot()
 		break;
 	}
 
-	case 2: // Title screen ("DEFENSE / Next wave in"), then let the wave start.
+	case 2: // 타이틀 화면
 		if (PptTimer >= 2.5f && PptSub != 2)
 		{
 			PptShot(TEXT("title"));
@@ -308,7 +305,7 @@ void ADefenseGameMode::RunPptShot()
 		}
 		break;
 
-	case 3: // Zombie appearing: face the nearest visible zombie, shoot it far, then close.
+	case 3: // 좀비 등장
 	{
 		if (WaveState != EDefenseWaveState::InWave)
 		{
@@ -321,7 +318,7 @@ void ADefenseGameMode::RunPptShot()
 			const float D = FVector::Dist(T->GetActorLocation(), Eye);
 			if (PptSub == 0 && D < 1800.f)
 			{
-				PptSub = 1; // wait one tick so the turn has rendered
+				PptSub = 1; // 한 틱 대기
 			}
 			else if (PptSub == 1)
 			{
@@ -354,7 +351,7 @@ void ADefenseGameMode::RunPptShot()
 		break;
 	}
 
-	case 4: // Combat: aim at the head of the nearest visible zombie and fire until the wave is clear.
+	case 4: // 전투
 	{
 		if (WaveState == EDefenseWaveState::Intermission && Wave >= 1)
 		{
@@ -391,7 +388,7 @@ void ADefenseGameMode::RunPptShot()
 		}
 		PptTarget = T;
 		Face(T, 62.f);
-		// PptSub: 0 aim, 1 aimed-fire shot taken, 2 switched to hip, 3 hip-fire shot taken.
+		// PptSub: 0 조준, 1 조준 사격 촬영, 2 허리 전환, 3 허리 사격 촬영
 		if (PptSub == 0)
 		{
 			C->StartAim();
@@ -426,7 +423,7 @@ void ADefenseGameMode::RunPptShot()
 		break;
 	}
 
-	case 5: // Wave cleared message (one shot), then quit.
+	case 5: // 클리어 후 종료
 		if (PptSub < 9 && PptTimer >= 1.25f)
 		{
 			PptShot(TEXT("clear"));
@@ -465,7 +462,7 @@ void ADefenseGameMode::Tick(float DeltaSeconds)
 		const int32 MaxAlive = BaseMaxAlive + Wave;
 		const float Now = GetWorld()->GetTimeSeconds();
 
-		// Recount living enemies once a second so a wave can't stall if one fell out of the world.
+		// 1초마다 생존 수 재계산 (맵 밖으로 떨어진 적 대비)
 		if (Now >= NextRecountTime)
 		{
 			NextRecountTime = Now + 1.f;
@@ -567,8 +564,7 @@ bool ADefenseGameMode::FindSpawnLocation(FVector& OutLocation) const
 	const APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0);
 	const FVector PlayerLoc = Player ? Player->GetActorLocation() : FVector::ZeroVector;
 
-	// 1) Spawn points placed in the level. On big maps only the ones around the player
-	//    are used, and points the player can't see are preferred.
+	// 1) 레벨 스폰 포인트 (플레이어 근처, 안 보이는 곳 우선)
 	FVector EyeLoc = PlayerLoc;
 	if (Player)
 	{
@@ -581,7 +577,7 @@ bool ADefenseGameMode::FindSpawnLocation(FVector& OutLocation) const
 		return GetWorld()->LineTraceTestByChannel(EyeLoc, Point + FVector(0, 0, 120.f), ECC_Visibility, Params);
 	};
 
-	// Only use points a zombie can actually walk from (full nav path to the player).
+	// 플레이어까지 경로가 있는 곳만
 	UNavigationSystemV1* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 	const bool bHasNav = Nav && Nav->GetDefaultNavDataInstance(FNavigationSystem::DontCreate) != nullptr;
 	auto IsReachable = [&](const FVector& Point)
@@ -636,7 +632,7 @@ bool ADefenseGameMode::FindSpawnLocation(FVector& OutLocation) const
 		return PickPoint(InRange);
 	}
 
-	// 2) Random nav point that is reachable from the player, out of sight if possible.
+	// 2) 내비메시 위 랜덤 지점
 	if (bHasNav)
 	{
 		FVector Fallback = FVector::ZeroVector;
@@ -663,7 +659,7 @@ bool ADefenseGameMode::FindSpawnLocation(FVector& OutLocation) const
 		}
 	}
 
-	// 3) Far spawn points (nearest reachable first), then any spawn point at all.
+	// 3) 먼 스폰 포인트
 	Beyond.Sort([&](const ADefenseSpawnPoint& A, const ADefenseSpawnPoint& B)
 	{
 		return FVector::DistSquared(A.GetActorLocation(), PlayerLoc) < FVector::DistSquared(B.GetActorLocation(), PlayerLoc);
@@ -681,7 +677,7 @@ bool ADefenseGameMode::FindSpawnLocation(FVector& OutLocation) const
 		return PickPoint(Any);
 	}
 
-	// 3) Last resort: a ring point dropped onto whatever ground is there.
+	// 4) 주변 바닥 아무 곳
 	for (int32 Attempt = 0; Attempt < 8; ++Attempt)
 	{
 		const float Angle = FMath::FRandRange(0.f, 2.f * PI);
@@ -711,7 +707,7 @@ void ADefenseGameMode::OnEnemyKilled(ADefenseEnemy* Enemy, int32 Points)
 	{
 		WaveState = EDefenseWaveState::Intermission;
 		IntermissionRemaining = Intermission;
-		Score += 250 * Wave; // Wave clear bonus.
+		Score += 250 * Wave; // 클리어 보너스
 		if (WaveClearedSound)
 		{
 			UGameplayStatics::PlaySound2D(this, WaveClearedSound);

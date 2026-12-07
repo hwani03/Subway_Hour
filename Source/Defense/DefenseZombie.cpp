@@ -36,9 +36,9 @@ ADefenseZombie::ADefenseZombie()
 	BaseAttackDamage = 15.f;
 	AttackDamagePerWave = 1.5f;
 	AttackRange = 130.f;
-	AttackInterval = 0.2f;     // the attack animation sets the real pace
-	AttackAnimPlayRate = 1.6f; // ~2 s swing
-	WalkAnimSpeed = 110.f;     // the walk sequence's root motion is near zero, so set by hand
+	AttackInterval = 0.2f; // 실제 공격 속도는 애니메이션이 결정
+	AttackAnimPlayRate = 1.6f; // 약 2초
+	WalkAnimSpeed = 110.f; // 루트 모션이 거의 없어서 직접 지정
 	AttackHitFraction = 0.42f;
 	HeadHeightFraction = 0.82f;
 

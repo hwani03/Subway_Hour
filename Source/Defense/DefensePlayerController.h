@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
@@ -8,11 +8,7 @@ class UInputAction;
 class UInputMappingContext;
 struct FInputActionValue;
 
-/**
- * Builds the key bindings in code, so the project needs no input assets.
- * To use your own Input Actions / Mapping Context instead, assign them in a
- * Blueprint child; anything left empty is generated here.
- */
+/** 키 입력을 코드에서 생성 (입력 에셋 불필요) */
 UCLASS()
 class DEFENSE_API ADefensePlayerController : public APlayerController
 {

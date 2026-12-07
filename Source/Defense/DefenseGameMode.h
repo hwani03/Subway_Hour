@@ -16,11 +16,7 @@ enum class EDefenseWaveState : uint8
 	GameOver
 };
 
-/**
- * Single-player wave survival rules. No sessions, no networking: the whole game
- * runs in one process. Enemies come from ADefenseSpawnPoint actors in the level,
- * or from random nav-mesh points around the player when the level has none.
- */
+/** 웨이브 서바이벌 규칙 (싱글플레이) */
 UCLASS()
 class DEFENSE_API ADefenseGameMode : public AGameModeBase
 {
@@ -36,7 +32,7 @@ public:
 	void OnPlayerDied(ADefenseCharacter* Player);
 	void RestartGame();
 
-	// ---- State read by the HUD ----
+	// HUD용
 	EDefenseWaveState GetWaveState() const { return WaveState; }
 	int32 GetWave() const { return Wave; }
 	int32 GetEnemiesRemaining() const { return EnemiesToSpawn + EnemiesAlive; }
@@ -52,7 +48,7 @@ protected:
 	bool FindSpawnLocation(FVector& OutLocation) const;
 	void RunMapProbe();
 
-	/** Enemy class to spawn. Point this at BP_Enemy once it has your assets. */
+	/** 스폰할 적 클래스 */
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Waves")
 	TSubclassOf<ADefenseEnemy> EnemyClass;
 
@@ -86,7 +82,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Assets")
 	TObjectPtr<USoundBase> GameOverSound;
 
-	/** Looping background music, optional. */
+	/** 배경 음악 (선택) */
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Assets")
 	TObjectPtr<USoundBase> Music;
 
@@ -106,7 +102,7 @@ private:
 	int32 ShotDelay = 0;
 	int32 ViewShotStep = 0;
 
-	// -DefensePptShot: scripted presentation screenshots (background, zombie, combat, wave clear).
+	// 발표용 스크린샷 (-DefensePptShot)
 	void RunPptShot();
 	void PptShot(const FString& Name);
 	int32 PptPhase = 0;

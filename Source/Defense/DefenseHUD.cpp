@@ -57,7 +57,7 @@ void ADefenseHUD::DrawCrosshair(const ADefenseCharacter* Player, float CX, float
 	}
 	else if (Player->GetAimAlpha() < 0.95f)
 	{
-		// Gap grows with spread, so movement and spraying are visible.
+		// 퍼짐에 따라 조준선 간격 증가
 		const float Gap = (6.f + Player->GetCurrentSpreadDegrees() * 9.f) * S;
 		const float Len = 9.f * S;
 		const FLinearColor C(1.f, 1.f, 1.f, 0.9f * (1.f - Player->GetAimAlpha()));
@@ -71,7 +71,7 @@ void ADefenseHUD::DrawCrosshair(const ADefenseCharacter* Player, float CX, float
 		DrawRect(White, CX - 1.5f * S, CY - 1.5f * S, 3.f * S, 3.f * S);
 	}
 
-	// Hit marker.
+	// 히트마커
 	const float T = Player->GetHitMarkerTime();
 	if (T > 0.f)
 	{
@@ -107,7 +107,7 @@ void ADefenseHUD::DrawHUD()
 	const float S = H / 1080.f;
 	const float Margin = 40.f * S;
 
-	// Damage flash.
+	// 피격 효과
 	if (Player->GetDamageFlash() > 0.f)
 	{
 		DrawRect(FLinearColor(0.7f, 0.f, 0.f, 0.35f * Player->GetDamageFlash()), 0.f, 0.f, W, H);
@@ -118,7 +118,7 @@ void ADefenseHUD::DrawHUD()
 		DrawCrosshair(Player, W * 0.5f, H * 0.5f);
 	}
 
-	// ---- Health (bottom left) ----
+	// 체력 (왼쪽 아래)
 	{
 		const float BarW = 320.f * S, BarH = 14.f * S;
 		const float X = Margin, Y = H - Margin - BarH;
@@ -128,9 +128,7 @@ void ADefenseHUD::DrawHUD()
 		DrawTextAt(FString::Printf(TEXT("HP %d"), FMath::CeilToInt(Player->GetHealth())), X, Y - 40.f * S, SF, 1.4f * S, White);
 	}
 
-	// ---- Ammo (bottom left, stacked above health) ----
-	// The first-person rifle fills the bottom right (hip) and bottom centre (aim), so the far-left column is the only
-	// corner that stays clear in every pose.
+	// 탄약 (총에 가리지 않게 체력 위에 배치)
 	{
 		const FLinearColor AmmoColor = Player->GetAmmo() == 0 ? Danger : (Player->GetAmmo() <= 8 ? Accent : White);
 		const FString AmmoText = FString::Printf(TEXT("%d"), Player->GetAmmo());
@@ -150,7 +148,7 @@ void ADefenseHUD::DrawHUD()
 		}
 	}
 
-	// ---- Wave / score (top) ----
+	// 웨이브 / 점수
 	{
 		const FString WaveText = GM->GetWave() > 0 ? FString::Printf(TEXT("WAVE %d"), GM->GetWave()) : TEXT("GET READY");
 		DrawTextAt(WaveText, W * 0.5f, Margin, BF, 1.4f * S, White, 0.5f);
@@ -162,7 +160,7 @@ void ADefenseHUD::DrawHUD()
 		DrawTextAt(FString::Printf(TEXT("KILLS %d   BEST WAVE %d"), GM->GetKills(), GM->GetBestWave()), W - Margin, Margin + 34.f * S, SF, 1.0f * S, Dim, 1.f);
 	}
 
-	// ---- Center messages ----
+	// 중앙 메시지
 	if (GM->GetWaveState() == EDefenseWaveState::GameOver)
 	{
 		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.5f), 0.f, 0.f, W, H);

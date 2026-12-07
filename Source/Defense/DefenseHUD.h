@@ -7,7 +7,7 @@
 class UFont;
 class UTexture2D;
 
-/** Canvas-drawn HUD, so the project runs with no widget assets. */
+/** 캔버스 HUD */
 UCLASS()
 class DEFENSE_API ADefenseHUD : public AHUD
 {
@@ -17,14 +17,14 @@ public:
 	virtual void DrawHUD() override;
 
 protected:
-	/** Optional fonts. Empty = engine defaults. */
+	/** 폰트 (비우면 기본 폰트) */
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|HUD")
 	TObjectPtr<UFont> SmallFont;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|HUD")
 	TObjectPtr<UFont> BigFont;
 
-	/** Optional crosshair texture; empty = drawn lines. */
+	/** 조준선 텍스처 (비우면 선으로 그림) */
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|HUD")
 	TObjectPtr<UTexture2D> CrosshairTexture;
 

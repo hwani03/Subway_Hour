@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
@@ -13,11 +13,7 @@ class UNiagaraSystem;
 class UMaterialInterface;
 class UAnimSequence;
 
-/**
- * First-person rifle character.
- * Every asset slot below is optional: leave it empty and the game still runs with
- * placeholder shapes. Make a Blueprint child (BP_Player) to plug in your own assets.
- */
+/** 1인칭 소총 캐릭터 */
 UCLASS()
 class DEFENSE_API ADefenseCharacter : public ACharacter
 {
@@ -29,7 +25,7 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	virtual float TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
 
-	// ---- Input entry points (called by ADefensePlayerController) ----
+	// 입력 (PlayerController에서 호출)
 	void Move(const FVector2D& Axis);
 	void Look(const FVector2D& Axis);
 	void StartFire();
@@ -41,13 +37,13 @@ public:
 	void ToggleCrouch();
 	void Reload();
 
-	// Called by enemies when one of our shots lands, for hit markers.
+	// 적 피격 시 히트마커용
 	void OnShotLanded(bool bHeadshot, bool bKilled);
 
-	// Called by the game mode when a new wave begins.
+	// 웨이브 시작 시 호출
 	void OnWaveStarted(int32 Wave);
 
-	// ---- State read by the HUD ----
+	// HUD용
 	float GetHealth() const { return Health; }
 	float GetMaxHealth() const { return MaxHealth; }
 	int32 GetAmmo() const { return AmmoInMag; }
@@ -69,26 +65,26 @@ protected:
 	void Die();
 	void UpdateMovementSpeed();
 
-	// ---- Components ----
+	// 컴포넌트
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UCameraComponent> Camera;
 
-	/** Optional first-person arms (skeletal). Assign a mesh in BP_Player. */
+	/** 1인칭 팔 */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<USkeletalMeshComponent> ArmsMesh;
 
-	/** Placeholder weapon box, used only when no arms/rifle assets are found. */
+	/** 에셋이 없을 때 쓰는 임시 총 */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UStaticMeshComponent> WeaponMesh;
 
-	/** Rifle held in the arms' hand socket. */
+	/** 손에 드는 소총 */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<USkeletalMeshComponent> WeaponSkeletal;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UPointLightComponent> MuzzleLight;
 
-	// ---- Tuning ----
+	// 수치
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Health")
 	float MaxHealth = 100.f;
 
@@ -155,7 +151,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Movement")
 	float MouseSensitivity = 0.4f;
 
-	// ---- Asset slots (optional) ----
+	// 에셋 (비워도 동작)
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Assets")
 	TObjectPtr<USoundBase> FireSound;
 
@@ -189,45 +185,41 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Assets")
 	TObjectPtr<UMaterialInterface> ImpactDecal;
 
-	/** Socket on the weapon used for the muzzle flash, if the mesh has one. */
+	/** 총구 소켓 이름 */
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Assets")
 	FName MuzzleSocketName = TEXT("Muzzle");
 
-	// ---- First-person arms (full-body mannequin hung from the camera) ----
+	// 1인칭 팔 (마네킹 전신을 카메라에 붙임)
 
-	/** Right-hand socket on ArmsMesh that the rifle attaches to. */
+	/** 총을 붙일 오른손 소켓 */
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Arms")
 	FName WeaponHandSocket = TEXT("HandGrip_R");
 
-	/** Bones hidden so only arms and torso show (their children hide too). */
+	/** 숨길 뼈 (머리, 다리) */
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Arms")
 	TArray<FName> HiddenArmBones = { TEXT("neck_01"), TEXT("thigh_l"), TEXT("thigh_r") };
 
-	/** Where the eyes sit relative to the head bone (mesh space: +Y forward, +Z up). */
+	/** 머리 뼈 기준 눈 위치 */
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Arms")
 	FVector EyeOffsetFromHead = FVector(0.f, 12.f, 6.f);
 
-	/** Where the muzzle sits at hip fire, in camera space (forward, right, up). */
+	/** 허리 사격 시 총구 위치 (카메라 기준) */
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Arms")
 	FVector HipMuzzleTarget = FVector(62.f, 11.f, -10.f);
 
-	/** How strongly the right hand is held in place during fire/reload/equip (1 = fully). */
+	/** 단발 애니메이션 중 오른손 고정 정도 (1 = 완전 고정) */
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Arms")
 	float HandPinOneShot = 0.85f;
 
-	/** Same for looping anims (walk), so some sway remains. */
+	/** 반복 애니메이션(걷기)용 */
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Arms")
 	float HandPinLoop = 0.6f;
 
-	/** Where the muzzle sits when aiming: centred, just under the view line. */
+	/** 정조준 시 총구 위치 */
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Arms")
 	FVector AimMuzzleTarget = FVector(62.f, 0.f, -6.f);
 
-	/**
-	 * Seat the rifle automatically: its GripPoint socket goes in the right hand and its
-	 * barrel points along the view (as measured in the idle pose). Turn off to use
-	 * WeaponSkeletal's own relative transform instead.
-	 */
+	/** 총 자동 정렬 (그립은 오른손, 총열은 시선 방향) */
 	UPROPERTY(EditDefaultsOnly, Category = "Defense|Arms")
 	bool bAutoAlignWeapon = true;
 
@@ -284,7 +276,7 @@ private:
 
 	FTimerHandle ReloadTimer;
 
-	// Arms state.
+	// 팔 상태
 	bool HasArms() const;
 	void CalibrateArms();
 	void PlayArmsAnim(UAnimSequence* Anim, bool bLoop, float Rate, bool bRestart = false);

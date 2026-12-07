@@ -7,7 +7,7 @@
 class UBillboardComponent;
 class UArrowComponent;
 
-/** Drop these into a level to choose where enemies come from. Invisible in game. */
+/** 적 스폰 위치 (게임 중에는 안 보임) */
 UCLASS()
 class DEFENSE_API ADefenseSpawnPoint : public AActor
 {
